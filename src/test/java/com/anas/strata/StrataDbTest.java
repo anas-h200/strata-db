@@ -456,4 +456,24 @@ public class StrataDbTest {
 
         db.close();
     }
+
+    @Test
+    void staleTmpFileIsDeletedAtStartup(@TempDir Path tempDir) throws IOException {
+        String walPath = tempDir.resolve("wal.log").toString();
+        StrataDb db = new StrataDb(walPath, 2);
+        db.put("a", "1");
+        db.put("b", "2");
+        db.close();
+
+        Path stale = tempDir.resolve("sstable-2.sst.tmp");
+        Files.writeString(stale, "half-written garbage");
+
+        StrataDb reopened = new StrataDb(walPath, 2);
+
+        assertFalse(Files.exists(stale));
+        assertEquals("1", reopened.get("a"));
+        assertEquals("2", reopened.get("b"));
+        assertEquals(1, countSstFiles(tempDir));
+        reopened.close();
+    }
 }
