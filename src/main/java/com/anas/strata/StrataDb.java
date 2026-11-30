@@ -130,6 +130,12 @@ public class StrataDb {
     private void loadSSTables(Path walPath) throws IOException {
         Path dir = walPath.toAbsolutePath().getParent();
 
+        try (DirectoryStream<Path> stale = Files.newDirectoryStream(dir, "sstable-*.tmp")) {
+            for (Path p: stale) {
+                Files.deleteIfExists(p);
+            }
+        }
+
         List<Path> found = new ArrayList<>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, "sstable-*.sst")) {
             for (Path p: stream) {
